@@ -1,0 +1,5 @@
+{
+  "name": "EduGlass - Premium AI Tutor & Notes",
+  "description": "A super premium education app with Pomodoro timer, AI tutor, and Notes, featuring a Liquid Glass UI.",
+  "requestFramePermissions": ["camera"]
+}

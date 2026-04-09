@@ -1,0 +1,112 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users/{userId}/notes
+    // Document ID: {noteId}
+    // Fields:
+    //   - id: string
+    //   - title: string
+    //   - subject: string
+    //   - content: string
+    //   - type: string (text, image)
+    //   - date: number
+    //   - isDeleted: boolean
+    //   - userId: string
+    //
+    // Collection: users/{userId}/subjects
+    // Document ID: {subjectId}
+    // Fields:
+    //   - name: string
+    //   - userId: string
+    //
+    // Collection: users/{userId}/settings
+    // Document ID: profile
+    // Fields:
+    //   - accentColor: string
+    //   - bgGradient: string
+    //   - isDarkMode: boolean
+    //   - focusTime: number
+    //   - weeklyFocusTime: number
+    //   - lastResetDate: string
+    //   - lastWeeklyResetDate: string
+    //   - userName: string
+    //   - userEmail: string
+    //
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+       return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+       return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedFields(allowedFields) {
+      return request.resource.data.keys().hasOnly(allowedFields);
+    }
+
+    function isValidNote(userId) {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields(['id', 'title', 'subject', 'content', 'type', 'date', 'isDeleted', 'userId']) &&
+             data.id is string &&
+             data.title is string && data.title.size() <= 200 &&
+             data.subject is string && data.subject.size() <= 100 &&
+             data.content is string && data.content.size() <= 1000000 &&
+             data.type in ['text', 'image'] &&
+             data.date is number &&
+             data.isDeleted is bool &&
+             data.userId == userId;
+    }
+
+    function isValidSubject(userId) {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields(['name', 'userId']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.userId == userId;
+    }
+
+    function isValidSettings() {
+      let data = request.resource.data;
+      return hasOnlyAllowedFields(['accentColor', 'bgGradient', 'isDarkMode', 'focusTime', 'weeklyFocusTime', 'lastResetDate', 'lastWeeklyResetDate', 'userName', 'userEmail']) &&
+             data.accentColor is string && data.accentColor.size() <= 50 &&
+             data.bgGradient is string && data.bgGradient.size() <= 100 &&
+             data.isDarkMode is bool &&
+             data.focusTime is number && data.focusTime >= 0 &&
+             data.weeklyFocusTime is number && data.weeklyFocusTime >= 0 &&
+             data.lastResetDate is string && data.lastResetDate.size() <= 20 &&
+             data.lastWeeklyResetDate is string && data.lastWeeklyResetDate.size() <= 20 &&
+             (!('userName' in data) || (data.userName is string && data.userName.size() <= 100)) &&
+             (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 100));
+    }
+
+    match /users/{userId} {
+      match /notes/{noteId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidNote(userId);
+        allow update: if isOwner(userId) && isValidNote(userId);
+        allow delete: if isOwner(userId);
+      }
+      
+      match /subjects/{subjectId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidSubject(userId);
+        allow update: if isOwner(userId) && isValidSubject(userId);
+        allow delete: if isOwner(userId);
+      }
+      
+      match /settings/profile {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidSettings();
+        allow update: if isOwner(userId) && isValidSettings();
+      }
+    }
+  }
+}

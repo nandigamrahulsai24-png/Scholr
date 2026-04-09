@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "Note": {
+      "title": "Note",
+      "description": "A study note or uploaded file",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "content": { "type": "string", "description": "Text content or Firebase Storage URL" },
+        "type": { "type": "string", "enum": ["text", "image"] },
+        "date": { "type": "number" },
+        "isDeleted": { "type": "boolean" },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "title", "subject", "content", "type", "date", "isDeleted", "userId"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "A subject folder",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "userId": { "type": "string" }
+      },
+      "required": ["name", "userId"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User preferences and settings",
+      "type": "object",
+      "properties": {
+        "accentColor": { "type": "string" },
+        "bgGradient": { "type": "string" },
+        "isDarkMode": { "type": "boolean" },
+        "focusTime": { "type": "number" },
+        "weeklyFocusTime": { "type": "number" },
+        "lastResetDate": { "type": "string" },
+        "lastWeeklyResetDate": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" }
+      },
+      "required": ["accentColor", "bgGradient", "isDarkMode", "focusTime", "weeklyFocusTime", "lastResetDate", "lastWeeklyResetDate"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/Note" },
+      "description": "User's notes"
+    },
+    "/users/{userId}/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "User's subjects"
+    },
+    "/users/{userId}/settings/profile": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User's settings"
+    }
+  }
+}
